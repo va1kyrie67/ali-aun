@@ -1,9 +1,10 @@
 'use client';
 import { useRef } from 'react';
 import { Glyphs } from './H';
-import { BuildA } from './Voxels';
+import dynamic from 'next/dynamic';
 import { useProgress } from '@/lib/motion';
 import { smooth } from '@/lib/pixel';
+const BuildA = dynamic(() => import('./Voxels'), { ssr: false });
 export default function Stage() {
   const root = useRef<HTMLElement>(null), p = useRef(0), t = useRef<HTMLHeadingElement>(null);
   useProgress(root, (v) => { p.current = v; const s = t.current!.style; s.setProperty('--a', String(0.13 + 0.87 * smooth(v, 0.08, 0.34))); s.setProperty('--b', String(0.13 + 0.87 * smooth(v, 0.48, 0.62))); });

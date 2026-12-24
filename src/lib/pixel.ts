@@ -35,13 +35,22 @@ export const WORDMARK: Cell[] = [
 export const DOOR = { x0: 36, x1: 68, y0: 2, y1: 8 };
 export const LETTER_A: Cell[] = raster(A(18), 18, 0, true);
 
-/** 1 = dark voxel, 2 = lime voxel */
-export const SHAPES: Record<'test' | 'build' | 'automate' | 'create', string[]> = {
-  test: ['......1......', '...1111111...', '1111111111111', '1111111111211', '1111111112221', '1111111122211', '1121111222111', '1122112221111', '.12222221111.', '.11222211111.', '..112211111..', '...1111111...', '.....111.....'],
-  build: ['...11....22.11...', '..111....22.111..', '.111....22...111.', '111.....22....111', '.111...22....111.', '..111..22...111..', '...11.22....11...'],
-  automate: ['.....111.....', '.11..111..11.', '.11111111111.', '..111111111..', '..111222111..', '11112...21111', '11112...21111', '11112...21111', '..111222111..', '..111111111..', '.11111111111.', '.11..111..11.', '.....111.....'],
-  create: ['.1111111111111.', '111111111111111', '111112111111111', '111112221111111', '111112222211111', '111112222222111', '111112222211111', '111112221111111', '111112111111111', '111111111111111', '.1111111111111.'],
+const bowl = (w: number, open = false): Fn => (x, y) => { const n = inset(Math.min(y, 13 - y)); if (x < n || x >= w - n) return false; if (y < 2 || y > 11) return true; if (x < n + 2) return true; return x >= w - n - 2 && !(open && y > 4 && y < 9); };
+const GLYPH: Record<string, [number, Fn]> = {
+  A: [12, A(12)], U: [12, U(12)], I: [2, I()], L: [10, L()], O: [13, bowl(13)], C: [12, bowl(12, true)],
+  T: [10, (x, y) => y < 2 || x === 4 || x === 5], E: [10, (x, y) => x < 2 || y < 2 || y > 11 || ((y === 6 || y === 7) && x < 9)],
+  S: [11, (x, y) => (y < 2 && x > 0) || (y > 11 && x < 10) || ((y === 6 || y === 7) && x > 0 && x < 10) || (y > 0 && y < 7 && x < 2) || (y > 6 && y < 13 && x > 8)],
+  B: [11, (x, y) => x < 2 || ((y < 2 || y > 11 || y === 6 || y === 7) && x < 10) || (x > 8 && y !== 0 && y !== 13 && y !== 6 && y !== 7)],
+  D: [12, (x, y) => { const n = inset(Math.min(y, 13 - y)); return x < 2 || ((y < 2 || y > 11) && x < 12 - n) || (x >= 10 - n && x < 12 - n); }],
+  R: [11, (x, y) => x < 2 || ((y < 2 || y === 6 || y === 7) && x < 10) || (x > 8 && y > 0 && y < 6) || (y > 7 && x >= y - 5 && x < y - 2.6)],
+  M: [14, (x, y) => x < 2 || x > 11 || (y < 8 && (Math.abs(x - y) < 1.1 || Math.abs(13 - x - y) < 1.1))],
 };
+/** a word in the wordmark's lettering; one letter is lime */
+export function word(text: string, limeAt: number) { let ox = 0; const cells: Cell[] = []; [...text].forEach((ch, i) => { const [w, fn] = GLYPH[ch]; cells.push(...raster(fn, w, ox, i === limeAt)); ox += w + 2; }); return { cells, cols: ox - 2 }; }
+export const MODES = [
+  { w: 'TEST', at: 1, line: 'Find it before they do.' }, { w: 'BUILD', at: 0, line: 'Sites and emails that hold up.' },
+  { w: 'AUTOMATE', at: 4, line: 'Let the boring work run itself.' }, { w: 'CREATE', at: 3, line: 'Reels, posts and stories.' },
+];
 export const rng = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

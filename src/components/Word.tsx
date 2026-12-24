@@ -7,12 +7,14 @@ import { reduced, watch } from '@/lib/motion';
 export default function Word() {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = cv.current!, g = c.getContext('2d')!, dpr = Math.min(2, devicePixelRatio), b = WORDMARK.map((k) => ({ ...k, dx: 0, dy: 0, vx: 0, vy: 0 }));
+    const c = cv.current!, g = c.getContext('2d')!, dpr = Math.min(1.5, devicePixelRatio), b = WORDMARK.map((k) => ({ ...k, dx: 0, dy: 0, vx: 0, vy: 0 }));
     const tex = new Image(); tex.src = '/wordtex.webp'; let on = true, mx = -1e4, my = -1e4; const off = watch(c, (v) => (on = v));
     const mv = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const r = c.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
     addEventListener('pointermove', mv, { passive: true });
+    let odd = false, rx = -1e4, ry = -1e4;
     const tick = (t: number) => {
-      if (!on) return; const w = c.clientWidth, h = c.clientHeight, pad = h / 6; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      if (!on) return; odd = !odd; const still = mx === rx && my === ry; rx = mx; ry = my; if (odd && still) return; // the drift is slow: half rate is plenty
+      const w = c.clientWidth, h = c.clientHeight, pad = h / 6; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       const s = w / COLS, sy = (h - pad * 2) / ROWS, rad = s * 9;
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
       for (const k of b) {

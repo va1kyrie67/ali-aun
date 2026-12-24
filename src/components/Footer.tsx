@@ -11,7 +11,7 @@ import { reduced, watch } from '@/lib/motion';
 function Heap() {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = cv.current!, g = c.getContext('2d')!, dpr = Math.min(2, devicePixelRatio), R = rng(11), still = reduced();
+    const c = cv.current!, g = c.getContext('2d')!, dpr = Math.min(1.5, devicePixelRatio), R = rng(11), still = reduced();
     const col = new Array(COLS + 1).fill(0); const b = WORDMARK.map((k) => { const h = Math.floor(R() * COLS); return { ...k, hx: h, hy: col[h]++, px: 0, py: 0, vx: 0, vy: 0, a: 0, va: 0, free: 0, wait: R() * 0.9 }; });
     let on = false, up = still, t0 = 0, w = 0, h = 0, s = 1, mx = -1e4, my = -1e4, ox = 0, oy = 0, sp = 0; const off = watch(c, (v) => (on = v), '0px'), off2 = (() => { const io = new IntersectionObserver(([e]) => { if (e.intersectionRatio > 0.55 && !up) { up = true; t0 = gsap.ticker.time; } if (!e.isIntersecting && !still) { up = false; place(); } }, { threshold: [0, 0.55] }); io.observe(c); return () => io.disconnect(); })();
     const place = () => { for (const k of b) { k.vx = k.vy = k.va = k.free = 0; if (up) { k.px = k.x * s; k.py = h - (ROWS - k.y) * s; k.a = 0; } else { k.px = k.hx * s; k.py = h - (k.hy + 1) * s; k.a = 0; } } };

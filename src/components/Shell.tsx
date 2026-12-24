@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { reduced } from '@/lib/motion';
-import { focus, WORK } from '@/lib/work';
+import { WORK } from '@/lib/work';
 import Cursor from './Cursor';
 import Nav from './Nav';
 
@@ -22,7 +22,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     history.scrollRestoration = 'manual';
     if (reduced()) return;
-    const l = new Lenis({ lerp: 0.095, wheelMultiplier: 1 });
+    const l = new Lenis({ lerp: 0.12, wheelMultiplier: 1 });
     lenis.current = l; (window as unknown as { lenis: Lenis }).lenis = l;
     const t = (s: number) => l.raf(s * 1000);
     gsap.ticker.add(t); gsap.ticker.lagSmoothing(0);
@@ -106,9 +106,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     try {
       if (from.img && from.el) {
         const b = from.el.getBoundingClientRect(), d = shot.current!;
-        d.style.backgroundImage = `url(${from.img})`; d.style.backgroundPosition = focus(from.img);
-        gsap.set(d, { display: 'block', opacity: 1, left: b.left, top: b.top, width: b.width, height: b.height });
-        const grow = gsap.to(d, { left: 0, top: 0, width: innerWidth, height: innerHeight, duration: 1.05, ease: 'expo.inOut' });
+        d.style.backgroundImage = `url(${from.img})`;
+        const cw = Math.max(innerWidth, innerHeight * 1.6), k = Math.max(b.width / cw, b.height / (cw / 1.6)); // cover the screen at 16:10, then only scale it
+        gsap.set(d, { display: 'block', width: cw, height: cw / 1.6, x: b.left, y: b.top, scale: k, transformOrigin: '0 0' });
+        const grow = gsap.to(d, { x: 0, y: 0, scale: 1, duration: 1.05, ease: 'expo.inOut' });
         await Promise.all([grow, wave('spark', b.left + b.width / 2, b.top + b.height / 2, 1.05)]);
         await land();
         dispatchEvent(new Event('page-open'));
