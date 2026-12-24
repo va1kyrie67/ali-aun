@@ -35,7 +35,7 @@ export default function Hero() {
       <p className="m hero-l">Engineering bold<br />systems across code,<br />quality &amp; content.</p>
       <p className="m hero-r"><b>{now[0] || '\u00a0'}</b><br />{now[1] || '\u00a0'}</p>
       <div className="hero-h"><H as="h1" lines={['FROM CLEAN', 'CODE TO SHARP', '{CONTENT.}']} x={[0, 1.67, 0.65]} /></div>
-      <div className="hero-foot"><span><em>©</em> Ali Aun — 2026</span><a className="btn" href="/#contact" onClick={(e) => { e.preventDefault(); go('/#contact'); }}>Let’s talk<i><Arrow /></i></a></div>
+      <div className="hero-foot"><a className="btn solid" href="/#work" onClick={(e) => { e.preventDefault(); go('/#work'); }}>See my work<i className="down"><Arrow /></i></a><a className="btn" href="/#contact" onClick={(e) => { e.preventDefault(); go('/#contact'); }}>Let’s talk<i><Arrow /></i></a></div>
       <div className="hero-card">
         <div className="hero-cap m"><span>{pick.title}<br /><b>{pick.tag.split(',')[0]}</b></span><span><button aria-label="Previous project" onClick={() => setI((i + 2) % 3)}>‹</button><button aria-label="Next project" onClick={() => setI((i + 1) % 3)}>›</button></span></div>
         <div ref={card} className="hero-pic"><a href={`/work/${pick.slug}`} data-cursor="Open" aria-label={`Open ${pick.title}`} onClick={(e) => { e.preventDefault(); go(`/work/${pick.slug}`, { img: pick.img, el: card.current }); }}>

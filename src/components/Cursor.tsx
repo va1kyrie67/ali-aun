@@ -11,10 +11,11 @@ export default function Cursor() {
     let x = -100, y = -100, cx = x, cy = y, rot = 0, spin = 0, bloom = 0, snap: Element | null = null, lab = '', seen = scrollY, dirty = 0; const q = ps.map(() => ({ x: -100, y: -100, s: 0.8 }));
     const look = (t: Element | null) => {
       lab = t?.closest('[data-cursor]')?.getAttribute('data-cursor') ?? ''; const b = lab ? null : t?.closest('a,button') ?? null, r = b?.getBoundingClientRect(); snap = r && r.width < 340 && r.height < 110 ? b : null;
-      if (lab && txt.current!.textContent !== lab) txt.current!.textContent = lab; el.toggleAttribute('data-label', !!lab);
+      if (lab && txt.current!.textContent !== lab) { txt.current!.textContent = lab; tw = txt.current!.offsetWidth; } el.toggleAttribute('data-label', !!lab);
     };
     const move = (e: PointerEvent) => { if (cx < -50) { cx = e.clientX; cy = e.clientY; q.forEach((k) => { k.x = cx; k.y = cy; }); } spin += (Math.abs(e.clientX - x) + Math.abs(e.clientY - y)) * (e.clientX < x ? -0.12 : 0.12); x = e.clientX; y = e.clientY; el.style.opacity = '1'; look(e.target as Element); };
     const out = () => { el.style.opacity = '0'; }, stale = () => { dirty = 20; }; addEventListener('page-open', stale);
+    let tw = 0; const px = (n: number) => Math.round(n * devicePixelRatio) / devicePixelRatio; // whole device pixels keep the word sharp
     let dn = 1; const down = () => { dn = 0.72; }, up = () => { dn = 1; };
     const tick = () => {
       if (x < -50) return; const f = gsap.ticker.deltaRatio(), k = 1 - Math.pow(0.42, f), e = 1 - Math.pow(0.72, f);
@@ -24,9 +25,9 @@ export default function Cursor() {
       ps.forEach((s, i) => {
         let tx: number, ty: number, ts = sc, ro = i * 90 + rot;
         if (r && snap!.isConnected) { ts = 0.8 * dn; ro = i * 90; tx = SX[i] < 0 ? r.left - 1 : r.right + 1; ty = SY[i] < 0 ? r.top - 1 : r.bottom + 1; } else { tx = cx + (SX[i] * co - SY[i] * si) * half; ty = cy + (SX[i] * si + SY[i] * co) * half; }
-        const m = q[i], g = r ? e : 1 - Math.pow(0.3, f); m.x += (tx - m.x) * g; m.y += (ty - m.y) * g; m.s += (ts - m.s) * e; s.style.transform = `translate3d(${m.x - 5}px,${m.y - 5}px,0) rotate(${ro}deg) scale(${m.s})`;
+        const m = q[i], g = r ? e : 1 - Math.pow(0.3, f); m.x += (tx - m.x) * g; m.y += (ty - m.y) * g; m.s += (ts - m.s) * e; s.style.transform = `translate3d(${m.x - 18}px,${m.y - 18}px,0) rotate(${ro}deg) scale(${m.s / 3.6})`;
       });
-      txt.current!.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${bloom})`;
+      txt.current!.style.transform = `translate(${bloom > 0.98 ? px(cx - tw / 2) : cx - tw / 2}px,${bloom > 0.98 ? px(cy - 13) : cy - 13}px) scale(${bloom > 0.98 ? 1 : bloom})`;
     };
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', down); addEventListener('pointerup', up); document.addEventListener('pointerleave', out); gsap.ticker.add(tick);
     return () => { removeEventListener('page-open', stale); removeEventListener('pointermove', move); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); document.removeEventListener('pointerleave', out); gsap.ticker.remove(tick); root.classList.remove('has-cursor'); };

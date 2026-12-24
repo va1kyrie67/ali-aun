@@ -9,15 +9,17 @@ import Cursor from './Cursor';
 import Nav from './Nav';
 
 type From = { img?: string; el?: Element | null; x?: number; y?: number };
-type Api = { go: (href: string, from?: From) => void; to: (t: string | number) => void };
-const Ctx = createContext<Api>({ go: () => {}, to: () => {} });
+type Api = { go: (href: string, from?: From) => void; to: (t: string | number) => void; warm: (src: string) => HTMLImageElement };
+const Ctx = createContext<Api>({ go: () => {}, to: () => {}, warm: () => new Image() });
 export const useShell = () => useContext(Ctx);
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const COLS = 9, FLY = 1000;
 
 export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter(), path = usePathname();
-  const lenis = useRef<Lenis | null>(null), cv = useRef<HTMLCanvasElement>(null), shot = useRef<HTMLDivElement>(null);
-  const busy = useRef(false), arrived = useRef<(() => void) | null>(null), homeY = useRef(0);
+  const lenis = useRef<Lenis | null>(null), shot = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), shut = useRef<HTMLDivElement>(null);
+  const busy = useRef(false), arrived = useRef<(() => void) | null>(null), homeY = useRef(0), pics = useRef(new Map<string, HTMLImageElement>());
 
   useEffect(() => {
     history.scrollRestoration = 'manual';
@@ -61,27 +63,22 @@ export default function Shell({ children }: { children: ReactNode }) {
     else if (typeof t === 'number') scrollTo(0, t); else document.querySelector(t)?.scrollIntoView();
   }, []);
 
-  /** pixel wave. mode 'in' covers with black, 'out' uncovers, 'spark' is a lime front with nothing left behind */
-  const wave = (mode: 'in' | 'out' | 'spark', x: number, y: number, dur: number) => new Promise<void>((done) => {
-    const c = cv.current!, g = c.getContext('2d')!, W = (c.width = innerWidth), Hh = (c.height = innerHeight);
-    const s = Math.max(26, Math.round(W / 34)), nx = Math.ceil(W / s), ny = Math.ceil(Hh / s), far = Math.hypot(Math.max(x, W - x), Math.max(y, Hh - y));
-    const cells = Array.from({ length: nx * ny }, (_, i) => {
-      const cx = (i % nx) * s, cy = Math.floor(i / nx) * s;
-      return [cx, cy, (Math.hypot(cx - x, cy - y) / far) * 0.72 + Math.random() * 0.16] as const;
-    });
-    c.style.display = 'block';
-    const o = { t: 0 };
-    gsap.to(o, { t: 1, duration: dur, ease: 'power2.inOut', onUpdate() {
-      g.clearRect(0, 0, W, Hh);
-      for (const [cx, cy, d] of cells) {
-        const k = o.t - d, front = k > 0 && k < 0.1;
-        if (mode === 'spark') { if (front && (cx * 7 + cy * 13) % 5 < 2) { g.fillStyle = '#d4ff00'; g.fillRect(cx, cy, s, s); } continue; }
-        const black = mode === 'in' ? k > 0 : k < 0.1;
-        if (front) g.fillStyle = '#d4ff00'; else if (black) g.fillStyle = '#0a0a0a'; else continue;
-        g.fillRect(cx, cy, s + 0.5, s + 0.5);
-      }
-    }, onComplete() { if (mode !== 'in') { g.clearRect(0, 0, W, Hh); c.style.display = 'none'; } done(); } });
-  });
+  /** load and decode a cover before it is needed, so the opening never waits on it */
+  const warm = useCallback((src: string) => {
+    let im = pics.current.get(src);
+    if (!im) { im = new Image(); im.alt = ''; im.src = src.replace('.webp', '-s.webp'); im.decode().catch(() => {}); pics.current.set(src, im); }
+    return im;
+  }, []);
+
+  /** Columns close and open. Transform-only and run by the compositor, so page work underneath cannot make them stutter. */
+  const shutter = async (open: boolean) => {
+    const box = shut.current!; box.style.display = 'block'; const all: Animation[] = [];
+    (['b', 'i'] as const).forEach((tag, layer) => box.querySelectorAll<HTMLElement>(tag).forEach((n, k) => {
+      n.style.transformOrigin = open ? '50% 0' : '50% 100%';
+      all.push(n.animate({ transform: open ? ['scaleY(1)', 'scaleY(0)'] : ['scaleY(0)', 'scaleY(1)'] }, { duration: 460, delay: k * 26 + (open ? 1 - layer : layer) * 80, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }));
+    }));
+    await Promise.all(all.map((a) => a.finished)); if (open) { box.style.display = 'none'; all.forEach((a) => a.cancel()); }
+  };
 
   const go = useCallback(async (href: string, from: From = {}) => {
     const url = new URL(href, location.href);
@@ -91,7 +88,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     const land = async () => {
       const wait = new Promise<void>((r) => { arrived.current = r; });
       router.push(url.pathname, { scroll: false });
-      await Promise.race([wait, new Promise((r) => setTimeout(r, 6000))]);
+      await Promise.race([wait, sleep(6000)]);
       await frame(); await frame();
       // on a slow connection the route can report in before its sections are mounted
       let el = url.hash ? document.querySelector(url.hash) : null;
@@ -102,36 +99,41 @@ export default function Shell({ children }: { children: ReactNode }) {
     if (reduced()) { busy.current = true; await land(); busy.current = false; return; }
     busy.current = true; lenis.current?.stop();
     document.documentElement.dataset.leaving = '1';
-    const x = from.x ?? innerWidth / 2, y = from.y ?? innerHeight / 2;
     try {
       if (from.img && from.el) {
-        const b = from.el.getBoundingClientRect(), d = shot.current!;
-        d.style.backgroundImage = `url(${from.img})`;
-        const cw = Math.max(innerWidth, innerHeight * 1.6), k = Math.max(b.width / cw, b.height / (cw / 1.6)); // cover the screen at 16:10, then only scale it
-        gsap.set(d, { display: 'block', width: cw, height: cw / 1.6, x: b.left, y: b.top, scale: k, transformOrigin: '0 0' });
-        const grow = gsap.to(d, { x: 0, y: 0, scale: 1, duration: 1.05, ease: 'expo.inOut' });
-        await Promise.all([grow, wave('spark', b.left + b.width / 2, b.top + b.height / 2, 1.05)]);
-        await land();
+        // One continuous flight from where the picture was to where it will sit. The browser's compositor plays it
+        // from a precomputed path while the next page is built behind a dark sheet.
+        const im = warm(from.img), d = shot.current!, b = back.current!; await Promise.race([im.decode().catch(() => {}), sleep(260)]);
+        const a = from.el.getBoundingClientRect(), z = ghost.current!.getBoundingClientRect(), N = 40;
+        d.replaceChildren(im); d.style.cssText = `display:block;width:${z.width}px;height:${z.height}px`; b.style.display = 'block';
+        const path = Array.from({ length: N + 1 }, (_, i) => {
+          const t = i / N, e = t < 0.5 ? 8 * t ** 4 : 1 - Math.pow(-2 * t + 2, 4) / 2, w = a.width * Math.pow(z.width / a.width, e) * (1 + 0.16 * Math.sin(Math.PI * e)), s = w / z.width;
+          const cx = a.left + a.width / 2 + (z.left + z.width / 2 - a.left - a.width / 2) * e, cy = a.top + a.height / 2 + (z.top + z.height / 2 - a.top - a.height / 2) * e;
+          return { transform: `translate(${cx - w / 2}px,${cy - (z.height * s) / 2}px) scale(${s})` };
+        });
+        const fly = d.animate(path, { duration: FLY, fill: 'both' }), dim = b.animate({ opacity: [0, 1] }, { duration: 300, easing: 'ease-out', fill: 'both' });
+        await dim.finished; await Promise.all([land(), sleep(FLY * 0.4)]);
         dispatchEvent(new Event('page-open'));
-        gsap.set(d, { display: 'none' });
+        const lift = b.animate({ opacity: [1, 0] }, { duration: 260, fill: 'both' }); await Promise.all([fly.finished, lift.finished]);
+        await Promise.race([document.querySelector<HTMLImageElement>('.wp:not(.ghost) .wp-pic img')?.decode().catch(() => {}), sleep(700)]); await frame();
+        d.style.display = b.style.display = 'none'; [fly, dim, lift].forEach((x) => x.cancel());
       } else {
-        await wave('in', x, y, 0.75); await land();
-        dispatchEvent(new Event('page-open'));
-        await wave('out', x, y, 0.75);
+        await shutter(false); await land(); dispatchEvent(new Event('page-open')); await sleep(60); await shutter(true);
       }
+      dispatchEvent(new Event('page-settled'));
     } finally {
-      delete document.documentElement.dataset.leaving;
-      if (cv.current) cv.current.style.display = 'none';
+      delete document.documentElement.dataset.leaving; shot.current!.style.display = back.current!.style.display = shut.current!.style.display = 'none';
       lenis.current?.start(); lenis.current?.resize(); busy.current = false;
     }
-  }, [router, to]);
+  }, [router, to, warm]);
 
   return (
-    <Ctx.Provider value={{ go, to }}>
+    <Ctx.Provider value={{ go, to, warm }}>
       <Nav />
       <main>{children}</main>
-      <div ref={shot} className="shot" aria-hidden />
-      <canvas ref={cv} className="wave" aria-hidden />
+      <div className="wp-hero ghost" aria-hidden><div ref={ghost} className="wp-pic" /></div>
+      <div ref={back} className="shot-b" aria-hidden /><div ref={shot} className="shot" aria-hidden />
+      <div ref={shut} className="shut" aria-hidden>{(['b', 'i'] as const).map((T) => Array.from({ length: COLS }, (_, k) => <T key={T + k} style={{ left: `${(k / COLS) * 100}%`, width: `calc(${100 / COLS}% + 1px)` }} />))}</div>
       <Cursor />
     </Ctx.Provider>
   );

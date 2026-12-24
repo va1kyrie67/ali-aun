@@ -6,10 +6,10 @@ import { useShell } from './Shell';
 import { WORK, pic } from '@/lib/work';
 /** Rows never change size, so nothing moves under the pointer. One screen shows whichever row is active. */
 export default function Work() {
-  const { go } = useShell(), [on, setOn] = useState(0), wait = useRef<ReturnType<typeof setTimeout>>(undefined), scr = useRef<HTMLDivElement>(null);
+  const { go, warm } = useShell(), [on, setOn] = useState(0), wait = useRef<ReturnType<typeof setTimeout>>(undefined), scr = useRef<HTMLDivElement>(null);
   const pick = (i: number) => { clearTimeout(wait.current); wait.current = setTimeout(() => setOn(i), 70); }; // ignore rows the pointer only flies over
   useEffect(() => () => clearTimeout(wait.current), []);
-  useEffect(() => { const t = setTimeout(() => { if (innerWidth > 767 && scrollY > 200) { const im = new Image(); im.src = WORK[on].img; im.decode().catch(() => {}); } }, 180); return () => clearTimeout(t); }, [on]);
+  useEffect(() => { const t = setTimeout(() => { if (innerWidth > 767 && scrollY > 200) warm(WORK[on].img); }, 60); return () => clearTimeout(t); }, [on, warm]);
   return (
     <section id="work" className="work"><div className="work-me" aria-hidden /><div className="cols" aria-hidden><i /><i /><i /><i /></div>
       <div className="work-h"><H lines={['LESS TALK.', 'MORE {SHIPPED.}']} x={[0, 1.2]} /><p className="m">Five things I do,<br />shown not told.</p></div>
