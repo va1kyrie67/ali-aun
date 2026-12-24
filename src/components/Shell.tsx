@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { reduced } from '@/lib/motion';
-import { focus } from '@/lib/work';
+import { focus, WORK } from '@/lib/work';
 import Cursor from './Cursor';
 import Nav from './Nav';
 
@@ -28,6 +28,9 @@ export default function Shell({ children }: { children: ReactNode }) {
     gsap.ticker.add(t); gsap.ticker.lagSmoothing(0);
     return () => { gsap.ticker.remove(t); l.destroy(); lenis.current = null; };
   }, []);
+
+  // have the likely next pages ready before they are asked for
+  useEffect(() => { ['/', ...WORK.map((w) => `/work/${w.slug}`)].filter((h) => h !== path).forEach((h) => router.prefetch(h)); }, [path, router]);
 
   const jump = (y: number) => { lenis.current?.resize(); if (lenis.current) lenis.current.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); };
 
@@ -90,7 +93,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       router.push(url.pathname, { scroll: false });
       await Promise.race([wait, new Promise((r) => setTimeout(r, 6000))]);
       await frame(); await frame();
-      const el = url.hash ? document.querySelector(url.hash) : null;
+      // on a slow connection the route can report in before its sections are mounted
+      let el = url.hash ? document.querySelector(url.hash) : null;
+      for (const t0 = performance.now(); url.hash && !el && performance.now() - t0 < 4000; el = document.querySelector(url.hash)) await frame();
       jump(url.pathname === '/' ? (el ? el.getBoundingClientRect().top + scrollY : 0) : 0);
       await frame();
     };
