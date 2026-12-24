@@ -3,7 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useRef } 
 import { usePathname, useRouter } from 'next/navigation';
 import Lenis from 'lenis';
 import gsap from 'gsap';
-import { reduced } from '@/lib/motion';
+import { beat, reduced } from '@/lib/motion';
 import { WORK } from '@/lib/work';
 import Cursor from './Cursor';
 import Nav from './Nav';
@@ -23,12 +23,12 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     history.scrollRestoration = 'manual';
-    if (reduced()) return;
-    const l = new Lenis({ lerp: 0.12, wheelMultiplier: 1 });
-    lenis.current = l; (window as unknown as { lenis: Lenis }).lenis = l;
-    const t = (s: number) => l.raf(s * 1000);
-    gsap.ticker.add(t); gsap.ticker.lagSmoothing(0);
-    return () => { gsap.ticker.remove(t); l.destroy(); lenis.current = null; };
+    const l = reduced() ? null : new Lenis({ lerp: 0.1, wheelMultiplier: 1 }), w = window as unknown as { lenis?: Lenis };
+    if (l) { lenis.current = l; w.lenis = l; }
+    // first in line every frame: move the page, then note where it is. Everything that follows the scroll runs after this.
+    const t = (s: number) => { l?.raf(s * 1000); beat(); };
+    gsap.ticker.add(t, false, true); gsap.ticker.lagSmoothing(0);
+    return () => { gsap.ticker.remove(t); l?.destroy(); lenis.current = null; delete w.lenis; };
   }, []);
 
   // have the likely next pages ready before they are asked for

@@ -6,7 +6,7 @@ import { Arrow } from './Bits';
 import { useShell } from './Shell';
 import { CONTACT } from '@/lib/work';
 import { WORDMARK, COLS, ROWS, rng } from '@/lib/pixel';
-import { reduced, watch } from '@/lib/motion';
+import { apart, reduced, useGlide, watch } from '@/lib/motion';
 /** The name arrives as a heap of blocks, builds itself, and can be knocked over again. */
 function Heap() {
   const cv = useRef<HTMLCanvasElement>(null);
@@ -37,10 +37,11 @@ function Heap() {
   return <canvas ref={cv} className="heap" role="img" aria-label="Ali Aun" />;
 }
 export default function Footer() {
-  const { to } = useShell(), [ok, setOk] = useState(false);
+  const { to } = useShell(), [ok, setOk] = useState(false), sec = useRef<HTMLElement>(null);
+  useGlide(sec, (el) => apart(el, [0.2, 0.95]), 'enter');
   const copy = async () => { try { await navigator.clipboard.writeText(CONTACT.email); setOk(true); setTimeout(() => setOk(false), 1800); } catch { location.href = `mailto:${CONTACT.email}`; } };
   return (
-    <footer id="contact" className="foot">
+    <footer ref={sec} id="contact" className="foot">
       <div className="foot-t"><H lines={['GOT SOMETHING', 'TO {BREAK?}']} x={[0, 1.2]} />
         <div className="foot-l"><button className="mail" onClick={copy} data-cursor={ok ? 'Copied' : 'Copy'}>{CONTACT.email}</button><span className="m" role="status">{ok ? 'Copied' : ''}</span>
           <p><a className="btn" href={CONTACT.linkedin} target="_blank" rel="noreferrer">LinkedIn<i><Arrow /></i></a><a className="btn" href={CONTACT.github} target="_blank" rel="noreferrer">GitHub<i><Arrow /></i></a></p></div></div>

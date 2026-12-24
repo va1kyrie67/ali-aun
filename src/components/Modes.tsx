@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import H from './H';
 import { MODES, rng, word } from '@/lib/pixel';
-import { boxOf, reduced, track, watch } from '@/lib/motion';
+import { apart, boxOf, reduced, track, useGlide, watch } from '@/lib/motion';
 type Bit = { x: number; y: number; s: number; fx: number; fy: number; fs: number; tx: number; ty: number; ts: number; c: number; r: number; d: number; vx: number; vy: number; free: number; lime: boolean; on: boolean; a: number };
 const HOLD = 4.6;
 /** The word does what it says: TEST is scanned, BUILD is laid brick by brick, AUTOMATE rolls in on a line, CREATE bursts out. Then the pointer can wreck it. */
 export default function Modes() {
-  const cv = useRef<HTMLCanvasElement>(null), [i, setI] = useState(0), want = useRef(0), bar = useRef<HTMLUListElement>(null); want.current = i;
+  const cv = useRef<HTMLCanvasElement>(null), [i, setI] = useState(0), want = useRef(0), sec = useRef<HTMLElement>(null), bar = useRef<HTMLUListElement>(null); want.current = i;
+  useGlide(sec, (el) => apart(el, [0.25, 0.95]), 'enter');
   useEffect(() => {
     const c = cv.current!, g = c.getContext('2d')!, dpr = Math.min(1.5, devicePixelRatio), R = rng(5), still = reduced(), sets = MODES.map((m) => word(m.w, m.at)), n = Math.max(...sets.map((s) => s.cells.length));
     const bits: Bit[] = Array.from({ length: n }, () => ({ x: 0, y: 0, s: 0, fx: 0, fy: 0, fs: 0, tx: 0, ty: 0, ts: 0, c: 0, r: 0, d: 0, vx: 0, vy: 0, free: 0, lime: false, on: false, a: 0 }));
@@ -29,7 +30,7 @@ export default function Modes() {
     const mv = (e: PointerEvent) => { const b = boxOf(c)!; mx = e.clientX - c.offsetLeft; my = e.clientY + scrollY - b.top; }, lv = () => { mx = my = -1e4; };
     addEventListener('pointermove', mv, { passive: true }); document.addEventListener('pointerleave', lv);
     const tick = (t: number) => {
-      if (!vis) return;
+      if (!vis || !bar.current) return;
       if (c.clientWidth !== w || c.clientHeight !== h) { w = c.clientWidth; h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; now = -1; }
       if (now !== want.current) aim(want.current, t, still); const el = t - t0;
       const dx = mx - ox, dy = my - oy, sp = ox < -1e3 || mx < -1e3 ? 0 : Math.min(50, Math.hypot(dx, dy)); ox = mx; oy = my;
@@ -53,7 +54,7 @@ export default function Modes() {
     gsap.ticker.add(tick); return () => { gsap.ticker.remove(tick); off(); un(); removeEventListener('pointermove', mv); document.removeEventListener('pointerleave', lv); };
   }, []);
   return (
-    <section id="about" className="modes">
+    <section ref={sec} id="about" className="modes">
       <div className="modes-t"><div><p className="tag" data-reveal=""><span>Who am I</span></p><H lines={['ONE MIND.', 'FOUR {MODES.}']} x={[0, 0.9]} /></div><p className="modes-l" key={i} aria-live="off">{MODES[i].line}</p></div>
       <canvas ref={cv} role="img" aria-label={`I ${MODES[i].w.toLowerCase()}`} />
       <ul ref={bar}>{MODES.map((m, k) => <li key={m.w} data-on={k === i || undefined}><button aria-pressed={k === i} onClick={() => setI(k)}>{m.w[0] + m.w.slice(1).toLowerCase()}</button></li>)}</ul>

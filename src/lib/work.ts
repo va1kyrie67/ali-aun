@@ -1,12 +1,12 @@
 export type Link = { label: string; href: string };
 export type Item = {
   name: string; line: string; tags: string[]; img: string; links: Link[]; lines?: string[];
-  /** real emails, one array per column */ mails?: string[][];
+  /** real emails: /mail/*.webp */ mails?: string[];
   /** the same view in both themes: /work/dark-*, /work/light-* */ skins?: string[];
   pics?: string[];
 };
 export type Clip = { id: string; name: string; by: string; tall?: boolean };
-export type Strip = { lines: string[]; line: string; links: Link[]; clips: Clip[]; back?: boolean };
+export type Strip = { lines: string[]; line: string; links: Link[]; clips: Clip[] };
 export type Work = {
   slug: string; title: string; lines: string[]; tag: string; line: string; img: string;
   model: 'jar' | 'layers' | 'mailbox' | 'arm' | 'clapper'; items: Item[]; extra?: 'flow'; strips?: Strip[];
@@ -62,11 +62,11 @@ export const WORK: Work[] = [
     slug: 'email', title: 'INBOX-READY EMAILS', lines: ['INBOX', '{READY.}'], tag: 'Pro-Dent, Smart Appliance, CEO Standard', model: 'mailbox',
     line: 'One system per brand. Clean in every inbox.', img: '/work/email.webp',
     items: [
-      { name: 'PRO-DENT CLUB', lines: ['PRO-DENT', '{CLUB.}'], line: 'Onboarding, partner launches and savings reports for dental practices.', tags: ['Outlook VML', 'GoHighLevel'], img: '/work/prodent.webp', mails: [['pd-spotlight', 'pd-staples'], ['pd-welcome', 'pd-curve'], ['pd-order', 'pd-work']], links: [{ label: 'Open the suite', href: 'https://prodent-lovat.vercel.app/' }] },
-      { name: 'SMART APPLIANCE', lines: ['SMART', '{APPLIANCE.}'], line: 'Home repair, from seasonal offers to tomorrow’s open slots.', tags: ['Booking', 'Lifecycle', 'Promo'], img: '/work/services.webp', mails: [['sa-tuneup', 'sa-tomorrow'], ['sa-near', 'sa-savings'], ['sa-seasonal', 'sa-checkin']], links: [{ label: 'Open the suite', href: 'https://services-template-1w9w.vercel.app/' }] },
-      { name: 'THE CEO STANDARD', lines: ['THE CEO', '{STANDARD.}'], line: 'Quiet, executive letters for founders who want to step back.', tags: ['Advisory', 'Editorial'], img: '/work/email.webp', mails: [['ceo-run'], ['ceo-letter'], ['ceo-years'], ['ceo-shifts']], links: [] },
-      { name: 'SIG SIGNATURE', lines: ['SIG', '{SIGNATURE.}'], line: 'The full marketing flow: welcome, activate, win back, announce.', tags: ['CRM flows', 'Klaviyo'], img: '/work/sigsignature.webp', mails: [['sig-welcome', 'sig-habit'], ['sig-activate', 'sig-studio'], ['sig-iphone', 'sig-broken']], links: [{ label: 'sigsignature.com', href: 'https://sigsignature.com' }] },
-      { name: 'AND THE REST', lines: ['AND THE', '{REST.}'], line: 'The Nevon, Puzzroo, LonRes and an invoice app.', tags: ['Newsletters', 'Verification', 'Resets'], img: '/work/email.webp', mails: [['mix-nevon', 'mix-puzzroo'], ['mix-lonres'], ['mix-reset', 'mix-discover']], links: [] },
+      { name: 'PRO-DENT CLUB', lines: ['PRO-DENT', '{CLUB.}'], line: 'Onboarding, partner launches and savings reports for dental practices.', tags: ['Outlook VML', 'GoHighLevel'], img: '/work/prodent.webp', mails: ['pd-spotlight', 'pd-welcome', 'pd-order', 'pd-staples', 'pd-curve', 'pd-work'], links: [{ label: 'Open the suite', href: 'https://prodent-lovat.vercel.app/' }] },
+      { name: 'SMART APPLIANCE', lines: ['SMART', '{APPLIANCE.}'], line: 'Home repair, from seasonal offers to tomorrow’s open slots.', tags: ['Booking', 'Lifecycle', 'Promo'], img: '/work/services.webp', mails: ['sa-tuneup', 'sa-near', 'sa-seasonal', 'sa-tomorrow', 'sa-savings', 'sa-checkin'], links: [{ label: 'Open the suite', href: 'https://services-template-1w9w.vercel.app/' }] },
+      { name: 'THE CEO STANDARD', lines: ['THE CEO', '{STANDARD.}'], line: 'Quiet, executive letters for founders who want to step back.', tags: ['Advisory', 'Editorial'], img: '/work/email.webp', mails: ['ceo-run', 'ceo-letter', 'ceo-years', 'ceo-shifts'], links: [] },
+      { name: 'SIG SIGNATURE', lines: ['SIG', '{SIGNATURE.}'], line: 'The full marketing flow: welcome, activate, win back, announce.', tags: ['CRM flows', 'Klaviyo'], img: '/work/sigsignature.webp', mails: ['sig-welcome', 'sig-activate', 'sig-iphone', 'sig-habit', 'sig-studio', 'sig-broken'], links: [{ label: 'sigsignature.com', href: 'https://sigsignature.com' }] },
+      { name: 'AND THE REST', lines: ['AND THE', '{REST.}'], line: 'The Nevon, Puzzroo and LonRes.', tags: ['Newsletters', 'Verification', 'Resets'], img: '/work/email.webp', mails: ['mix-nevon', 'mix-lonres', 'mix-reset', 'mix-puzzroo', 'mix-discover'], links: [] },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const WORK: Work[] = [
     line: 'Three brands. One hand on the edit.', img: '/work/content.webp', items: [],
     strips: [
       { lines: ['BRAND', '{REELS.}'], line: 'Sig Signature and CrushSVG, made to stop a thumb.', links: [{ label: 'Sig Signature', href: SIG[0].href }, { label: 'CrushSVG', href: 'https://www.instagram.com/crushsvg_net/' }], clips: BRAND },
-      { lines: ['FULLY', '{ANIMATED.}'], line: 'Little game worlds for The Nevon. No camera at all.', links: [], clips: ANIMATED, back: true },
+      { lines: ['FULLY', '{ANIMATED.}'], line: 'Little game worlds for The Nevon. No camera at all.', links: [], clips: ANIMATED },
       { lines: ['REAL PEOPLE.', '{REAL EDITS.}'], line: 'Leadership talks, cut down to the point.', links: [{ label: 'thenevon.com', href: 'https://www.thenevon.com' }], clips: REAL },
     ],
   },
