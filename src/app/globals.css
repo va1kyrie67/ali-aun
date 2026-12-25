@@ -212,3 +212,55 @@ a[class*="rounded-full"]:active {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(239, 233, 220, 0.35);
 }
+
+/* Work showcase on phones and tablets: each project fills one screen, the next slides over it */
+@media (max-width: 1023px) {
+  .work-panel {
+    position: sticky;
+    top: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  .work-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+}
+/* Screens too short for a whole panel (phone held sideways): scroll normally */
+@media (max-width: 1023px) and (max-height: 540px) {
+  .work-panel {
+    position: relative;
+    min-height: 0;
+  }
+}
+/* Small phones: keep both buttons on one line and the whole preview on screen */
+@media (max-width: 374px), (max-width: 480px) and (max-height: 700px) {
+  .work-panel {
+    padding-top: 72px;
+    padding-bottom: 16px;
+  }
+  .work-panel h3 {
+    font-size: 26px;
+  }
+  .work-desc {
+    -webkit-line-clamp: 3;
+  }
+  .work-actions {
+    flex-wrap: nowrap;
+  }
+  .work-actions > * {
+    font-size: 11px;
+    gap: 6px;
+    padding: 12px 11px !important;
+  }
+  .work-frame {
+    aspect-ratio: 16 / 10;
+  }
+}
+@media (max-width: 1023px) {
+  .grain {
+    will-change: transform;
+  }
+}

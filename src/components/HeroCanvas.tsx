@@ -18,6 +18,8 @@ export default function HeroCanvas() {
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const isPhone = window.innerWidth < 1024;
+
     // Renderer setup
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -25,7 +27,7 @@ export default function HeroCanvas() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isPhone ? 1.5 : 1.75));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -60,7 +62,7 @@ export default function HeroCanvas() {
     scene.add(group);
 
     // 1. Torus Knot Metallic Chrome Sculpture
-    const knotGeometry = new THREE.TorusKnotGeometry(1.45, 0.4, 240, 36);
+    const knotGeometry = new THREE.TorusKnotGeometry(1.45, 0.4, isPhone ? 140 : 240, isPhone ? 20 : 36);
     const knotMaterial = new THREE.MeshStandardMaterial({
       color: 0xb9bcc2,
       metalness: 1.0,
@@ -112,6 +114,7 @@ export default function HeroCanvas() {
     scene.add(ambientLight);
 
     // Resize Handler & Camera Positioning
+    let baseScale = 1;
     const handleResize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
@@ -122,7 +125,12 @@ export default function HeroCanvas() {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       // Negative camera X shifts the center object to the RIGHT side of the view
-      camera.position.x = width > 800 ? -2.6 : 0;
+      const wide = width > 800 && width > height;
+      camera.position.x = wide ? -2.6 : 0;
+      // Narrow screens: shrink the sculpture to the visible width and lift it above the name
+      const viewHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      baseScale = wide ? 1 : Math.min(0.8, (viewHeight * camera.aspect) / 4.8);
+      group.position.y = wide ? 0 : viewHeight * 0.13;
       camera.updateProjectionMatrix();
     };
 
@@ -181,7 +189,7 @@ export default function HeroCanvas() {
 
       // Scroll-linked scaling and depth
       group.position.z = -scrollObj.z * 5;
-      group.scale.setScalar(Math.max(0.65, 1 - scrollObj.z * 0.3));
+      group.scale.setScalar(baseScale * Math.max(0.65, 1 - scrollObj.z * 0.3));
 
       renderer.render(scene, camera);
     };

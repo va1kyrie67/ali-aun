@@ -360,7 +360,7 @@ export default function CaseStudyModal({ isOpen, onClose, specKey }: CaseStudyMo
                     <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                     <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                   </div>
-                  <div className="px-4 py-1 rounded-full bg-[#070707]/70 border border-[rgba(239,233,220,0.1)] text-[11px] font-mono text-[#8A867D]">
+                  <div className="min-w-0 max-w-[65%] truncate px-4 py-1 rounded-full bg-[#070707]/70 border border-[rgba(239,233,220,0.1)] text-[11px] font-mono text-[#8A867D]">
                     {displayMockupUrl}
                   </div>
                   <div className="w-8 text-right text-[10px] font-mono text-[#8A867D]">

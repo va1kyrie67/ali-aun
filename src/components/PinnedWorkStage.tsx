@@ -25,7 +25,9 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
     const panels = panelsRef.current.filter(Boolean) as HTMLDivElement[];
     if (panels.length <= 1) return;
 
-    const ctx = gsap.context(() => {
+    // Desktop only. Phones and tablets stack the panels with CSS sticky (see .work-panel).
+    const mm = gsap.matchMedia(stage);
+    mm.add('(min-width: 1024px)', () => {
       // Set initial positions: panel 0 is visible, panels 1..n are pushed down
       // Panels 1..n left content start at opacity 0 and y 35
       panels.forEach((panel, i) => {
@@ -77,9 +79,9 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
           );
         }
       });
-    }, stage);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
@@ -103,7 +105,7 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
       <div
         ref={stageRef}
         id="stage"
-        className="relative w-full h-screen overflow-hidden bg-[#070707]"
+        className="relative w-full lg:h-screen lg:overflow-hidden bg-[#070707]"
       >
         {/* Stacked Panels */}
         {projects.map((project: ProjectItem, index: number) => {
@@ -113,7 +115,7 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
               ref={(el) => {
                 panelsRef.current[index] = el;
               }}
-              className="absolute inset-0 w-full h-full flex items-center px-[var(--pad)] pt-20 pb-8 sm:pb-12 bg-[#070707] border-t border-[rgba(239,233,220,0.14)] shadow-2xl origin-bottom will-change-transform"
+              className="work-panel lg:absolute lg:inset-0 w-full lg:h-full flex items-center px-[var(--pad)] pt-20 pb-6 lg:pb-12 bg-[#070707] border-t border-[rgba(239,233,220,0.14)] lg:shadow-2xl origin-bottom lg:will-change-transform"
               style={{ zIndex: index + 10 }}
             >
               {/* Radial Backdrop Glow */}
@@ -128,10 +130,10 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
               />
 
               {/* Side-by-Side Split Desktop Composition matching Reference Video */}
-              <div className="relative z-10 w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center h-full max-h-[82vh]">
+              <div className="relative z-10 w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-center lg:h-full lg:max-h-[82vh]">
                 {/* Left Column: Typography, Details & Action Triggers with Dynamic Staggered Reveal */}
-                <div className="panel-left-content lg:col-span-5 flex flex-col justify-center gap-4 pr-0 lg:pr-4 will-change-transform">
-                  <span className="text-xs uppercase tracking-widest text-[#8A867D] font-mono block mb-2">
+                <div className="panel-left-content lg:col-span-5 flex flex-col justify-center gap-3 lg:gap-4 pr-0 lg:pr-4 lg:will-change-transform">
+                  <span className="text-xs uppercase tracking-widest text-[#8A867D] font-mono block lg:mb-2">
                     {project.badge}
                   </span>
 
@@ -139,15 +141,15 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
                     {project.title}
                   </h3>
 
-                  <p className="text-sm sm:text-base text-[#B9BCC2] font-sans leading-relaxed">
+                  <p className="work-desc text-sm sm:text-base text-[#B9BCC2] font-sans leading-relaxed">
                     {project.description}
                   </p>
 
                   {/* Actions Row */}
-                  <div className="flex flex-wrap items-center gap-4 pt-3">
+                  <div className="work-actions flex flex-wrap items-center gap-2 sm:gap-4 pt-1 lg:pt-3">
                     <button
                       onClick={() => onOpenSpecs(project.specKey)}
-                      className="btn-editorial text-xs sm:text-sm !py-3 !px-6"
+                      className="btn-editorial whitespace-nowrap text-xs sm:text-sm !py-3 !px-4 sm:!px-6"
                     >
                       <span>View case study</span>
                       <span>&rarr;</span>
@@ -158,7 +160,7 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
                         href={project.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-5 py-3 rounded-full border border-[rgba(239,233,220,0.3)] text-xs font-sans text-[#EFE9DC] hover:bg-[#EFE9DC] hover:text-[#070707] transition-all inline-flex items-center gap-2"
+                        className="px-3.5 sm:px-5 py-3 whitespace-nowrap rounded-full border border-[rgba(239,233,220,0.3)] text-xs font-sans text-[#EFE9DC] hover:bg-[#EFE9DC] hover:text-[#070707] transition-all inline-flex items-center gap-2"
                       >
                         <span>{project.actionLabel || 'Visit live site'}</span>
                         <span>↗</span>
@@ -168,8 +170,8 @@ export default function PinnedWorkStage({ onOpenSpecs }: PinnedWorkStageProps) {
                 </div>
 
                 {/* Right Column: Expansive Desktop Browser Frame with Zoom-Out Size Protection */}
-                <div className="lg:col-span-7 h-full flex items-center justify-center min-h-0">
-                  <div className="w-full max-w-[680px] max-h-[540px] aspect-[16/11] rounded-xl border border-[rgba(239,233,220,0.18)] bg-[#101010] shadow-[0_25px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden transition-all duration-500 ease-out hover:scale-[1.012] hover:border-[rgba(239,233,220,0.38)] hover:shadow-[0_30px_70px_rgba(0,0,0,0.95)] group/frame">
+                <div className="lg:col-span-7 lg:h-full flex items-center justify-center min-h-0">
+                  <div className="w-full max-w-[680px] max-h-[540px] work-frame aspect-[16/11] rounded-xl border border-[rgba(239,233,220,0.18)] bg-[#101010] shadow-[0_25px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden transition-all duration-500 ease-out hover:scale-[1.012] hover:border-[rgba(239,233,220,0.38)] hover:shadow-[0_30px_70px_rgba(0,0,0,0.95)] group/frame">
                     {/* macOS Browser Header */}
                     <div className="flex items-center justify-between px-4 py-2.5 bg-[#171717] border-b border-[rgba(239,233,220,0.1)] shrink-0 select-none">
                       <div className="flex items-center gap-1.5">
